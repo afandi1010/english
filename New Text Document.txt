@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>LINGUIST PRESTIGE AI</title>
+    <style>
+        :root {
+            --gold: #d4af37; 
+            --dark-gold: #aa8a2e; 
+            --bg: #050505;
+            --surface: #0f0f0f; 
+            --border: rgba(212, 175, 55, 0.2);
+        }
+        body { 
+            background: var(--bg); 
+            color: #e0e0e0; 
+            font-family: 'Segoe UI', Tahoma, sans-serif; 
+            margin: 0; 
+            padding: 40px 20px; 
+        }
+        .premium-container { 
+            width: 100%; 
+            max-width: 900px; 
+            background: var(--surface); 
+            border: 1px solid var(--border); 
+            border-radius: 40px; 
+            padding: 40px; 
+            margin: auto; 
+            box-shadow: 0 40px 100px rgba(0,0,0,0.8); 
+        }
+        .title-section { text-align: center; margin-bottom: 40px; }
+        .title-section h1 { font-size: 2.5rem; color: var(--gold); letter-spacing: 5px; margin: 0; }
+        
+        .input-group { 
+            background: rgba(255,255,255,0.03); 
+            border-radius: 20px; 
+            padding: 8px; 
+            border: 1px solid var(--border); 
+            display: flex; 
+            direction: ltr; 
+            margin-bottom: 30px; 
+        }
+        input { 
+            flex: 1; 
+            background: none; 
+            border: none; 
+            color: white; 
+            padding: 15px; 
+            font-size: 1.2rem; 
+            outline: none; 
+        }
+        .btn-analyze { 
+            background: linear-gradient(135deg, var(--gold), var(--dark-gold)); 
+            color: black; 
+            border: none; 
+            padding: 0 35px; 
+            border-radius: 15px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            transition: 0.3s; 
+        }
+        .btn-analyze:hover { transform: scale(1.02); opacity: 0.9; }
+
+        .loading { display: none; text-align: center; color: var(--gold); margin: 20px; font-weight: bold; }
+        
+        .result-layout { display: none; animation: fadeIn 0.5s ease; }
+        .tense-card { 
+            background: rgba(255,255,255,0.02); 
+            border-radius: 20px; 
+            padding: 25px; 
+            margin-bottom: 30px; 
+            border-right: 4px solid var(--gold); 
+            direction: rtl; 
+        }
+        
+        .word-grid { 
+            display: flex; 
+            flex-wrap: wrap; 
+            gap: 15px; 
+            direction: ltr; 
+            justify-content: center; 
+            margin-top: 20px;
+        }
+        .word-box { 
+            background: rgba(255,255,255,0.04); 
+            border: 1px solid var(--border); 
+            border-radius: 15px; 
+            padding: 15px; 
+            min-width: 120px; 
+            text-align: center; 
+            transition: 0.3s;
+        }
+        .word-box:hover { background: rgba(212, 175, 55, 0.1); }
+        
+        .word-en { color: var(--gold); font-size: 1.2rem; font-weight: bold; display: block; }
+        .word-type { font-size: 0.7rem; color: #888; text-transform: uppercase; display: block; margin-bottom: 5px; }
+        .word-ku { color: #fff; font-size: 1rem; margin-top: 8px; display: block; direction: rtl; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="premium-container">
+    <div class="title-section">
+        <h1>LINGUIST PRESTIGE</h1>
+        <p style="color: #666;">AI-Powered Grammatical Architecture</p>
+    </div>
+
+    <div class="input-group">
+        <input type="text" id="sentence" placeholder="Enter an English sentence (e.g., I drive a car)..." onkeypress="if(event.key === 'Enter') analyze()">
+        <button class="btn-analyze" onclick="analyze()">ANALYZE</button>
+    </div>
+
+    <div id="loading" class="loading">✨ خەریکی شیکردنەوەی زیرەکانەیە...</div>
+
+    <div id="result" class="result-layout">
+        <div class="tense-card">
+            <h2 id="tenseName" style="color: var(--gold); margin: 0 0 10px 0;"></h2>
+            <p id="meaning" style="color: #bbb; line-height: 1.6; font-size: 1.1rem;"></p>
+        </div>
+        
+        <h3 style="text-align: center; color: var(--gold); margin-top: 40px;">🧩 Word Breakdown</h3>
+        <div class="word-grid" id="wordGrid"></div>
+    </div>
+</div>
+
+<script>
+    // کلیلی API جێگیر کراوە
+    const API_KEY = "AIzaSyA_Z9wTM_EZuDRJuvpQk6dca_V7Lglfzto"; 
+
+    async function analyze() {
+        const text = document.getElementById('sentence').value.trim();
+        if (!text) return;
+
+        const loading = document.getElementById('loading');
+        const resultDiv = document.getElementById('result');
+        
+        loading.style.display = 'block';
+        resultDiv.style.display = 'none';
+
+        try {
+            const prompt = `Analyze the English sentence: "${text}". 
+            Provide the grammatical tense in English, a detailed explanation of the tense in Kurdish Sorani, 
+            and a word-by-word breakdown including its part of speech and Kurdish meaning.
+            Return ONLY a JSON object in this format:
+            {
+                "tense": "Tense Name",
+                "meaning": "Kurdish explanation here",
+                "words": [
+                    {"w": "word", "t": "Part of Speech", "k": "Kurdish Meaning"}
+                ]
+            }`;
+
+            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${API_KEY}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    contents: [{ parts: [{ text: prompt }] }]
+                })
+            });
+
+            const data = await response.json();
+            
+            // وەرگرتنی دەقی وەڵامەکە و پاککردنەوەی لە نیشانەی باک-تیک (```json)
+            let rawText = data.candidates[0].content.parts[0].text;
+            const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+            
+            if (jsonMatch) {
+                const res = JSON.parse(jsonMatch[0]);
+
+                document.getElementById('tenseName').innerText = res.tense;
+                document.getElementById('meaning').innerText = res.meaning;
+
+                const grid = document.getElementById('wordGrid');
+                grid.innerHTML = res.words.map(item => `
+                    <div class="word-box">
+                        <span class="word-type">${item.t}</span>
+                        <span class="word-en">${item.w}</span>
+                        <span class="word-ku">${item.k}</span>
+                    </div>
+                `).join('');
+
+                loading.style.display = 'none';
+                resultDiv.style.display = 'block';
+            }
+        } catch (e) {
+            console.error(e);
+            alert("هەڵەیەک لە پەیوەندی دروست بوو. دڵنیابەوە لە ئینتەرنێتەکەت یان VPN بەکاربهێنە.");
+            loading.style.display = 'none';
+        }
+    }
+</script>
+</body>
+</html>
